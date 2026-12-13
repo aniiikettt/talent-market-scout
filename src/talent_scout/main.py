@@ -1,11 +1,10 @@
-
 import json
 import uuid
+from pathlib import Path
 
 from langgraph.types import Command
 
 from src.talent_scout.graph import graph
-from pathlib import Path
 
 
 def to_plain_dict(brief):
@@ -13,6 +12,45 @@ def to_plain_dict(brief):
     if hasattr(brief, "model_dump"):
         return brief.model_dump(mode="json")
     return brief if isinstance(brief, dict) else {}
+
+
+def record_clarification(brief, result):
+    """Add the actual human-in-the-loop questions and answers to run notes."""
+    if not brief:
+        return brief
+
+    questions = result.get("clarification_questions", []) or []
+    answers = result.get("clarification_answers", {}) or {}
+    if not questions:
+        return brief
+
+    recorded_answers = {}
+    if isinstance(answers, dict):
+        query_answer = answers.get("query")
+        location_answer = answers.get("location")
+
+        if query_answer:
+            recorded_answers[
+                "Which specific job title or role should I research?"
+            ] = str(query_answer)
+        if location_answer:
+            recorded_answers[
+                "Which city or location should I search in?"
+            ] = str(location_answer)
+
+    # MarketBrief and RunNotes are Pydantic models in the normal workflow.
+    if hasattr(brief, "run_notes"):
+        brief.run_notes.questions_asked = list(questions)
+        brief.run_notes.answers_received = recorded_answers
+        return brief
+
+    # Also support a dictionary-shaped brief for tests or alternate callers.
+    if isinstance(brief, dict):
+        notes = brief.setdefault("run_notes", {})
+        notes["questions_asked"] = list(questions)
+        notes["answers_received"] = recorded_answers
+
+    return brief
 
 
 def render_markdown(brief):
@@ -33,68 +71,73 @@ def render_markdown(brief):
     insights = data.get("insights", [])
     if insights:
         for item in insights:
-            lines.extend([
-                f"### {item.get('finding', 'Insight')}",
-                f"- **Confidence:** {item.get('confidence', 'Unknown')}",
-                f"- **Supporting postings:** {item.get('supporting_postings', 0)}",
-                "",
-            ])
+            lines.extend(
+                [
+                    f"### {item.get('finding', 'Insight')}",
+                    f"- **Confidence:** {item.get('confidence', 'Unknown')}",
+                    f"- **Supporting postings:** {item.get('supporting_postings', 0)}",
+                    "",
+                ]
+            )
     else:
         lines.extend(["No insights available.", ""])
 
     stats = data.get("salary_statistics", {})
-    lines.extend([
-        "## Salary Statistics",
-        "",
-        f"- **Currency:** {stats.get('currency', 'Unspecified')}",
-        f"- **Pay period:** {stats.get('pay_period', 'unspecified')}",
-        f"- **Median:** {stats.get('median') if stats.get('median') is not None else 'Unavailable'}",
-        f"- **25th percentile:** {stats.get('percentile_25') if stats.get('percentile_25') is not None else 'Unavailable'}",
-        f"- **75th percentile:** {stats.get('percentile_75') if stats.get('percentile_75') is not None else 'Unavailable'}",
-        f"- **Salary disclosed:** {stats.get('disclosed_postings', 0)} / {stats.get('total_postings', 0)} postings",
-        f"- **Disclosure rate:** {stats.get('disclosure_rate_percent', 0)}%",
-        "",
-        "## In-Demand Skills",
-        "",
-        "| Skill | Postings mentioning skill |",
-        "|---|---:|",
-    ])
+    lines.extend(
+        [
+            "## Salary Statistics",
+            "",
+            f"- **Currency:** {stats.get('currency', 'Unspecified')}",
+            f"- **Pay period:** {stats.get('pay_period', 'unspecified')}",
+            f"- **Median:** {stats.get('median') if stats.get('median') is not None else 'Unavailable'}",
+            f"- **25th percentile:** {stats.get('percentile_25') if stats.get('percentile_25') is not None else 'Unavailable'}",
+            f"- **75th percentile:** {stats.get('percentile_75') if stats.get('percentile_75') is not None else 'Unavailable'}",
+            f"- **Salary disclosed:** {stats.get('disclosed_postings', 0)} / {stats.get('total_postings', 0)} postings",
+            f"- **Disclosure rate:** {stats.get('disclosure_rate_percent', 0)}%",
+            "",
+            "## In-Demand Skills",
+            "",
+            "| Skill | Postings mentioning skill |",
+            "|---|---:|",
+        ]
+    )
 
     for skill in data.get("skill_demand", []):
         lines.append(
-            f"| {skill.get('skill', 'Unknown')} | "
-            f"{skill.get('posting_count', 0)} |"
+            f"| {skill.get('skill', 'Unknown')} | {skill.get('posting_count', 0)} |"
         )
 
     recommendations = data.get("recommendations", {})
-    lines.extend([
-        "",
-        "## Recommendations",
-        "",
-        f"- **Suggested job title:** {recommendations.get('suggested_job_title', 'Unavailable')}",
-        f"- **Salary range:** {recommendations.get('salary_min') if recommendations.get('salary_min') is not None else 'Unavailable'} – {recommendations.get('salary_max') if recommendations.get('salary_max') is not None else 'Unavailable'}",
-        f"- **Currency:** {recommendations.get('currency', 'Unspecified')}",
-        f"- **Pay period:** {recommendations.get('pay_period', 'unspecified')}",
-        f"- **Priority skills:** {', '.join(recommendations.get('top_skills', [])) or 'Unavailable'}",
-        "",
-        "## Hiring Outlook",
-        "",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Recommendations",
+            "",
+            f"- **Suggested job title:** {recommendations.get('suggested_job_title', 'Unavailable')}",
+            f"- **Salary range:** {recommendations.get('salary_min') if recommendations.get('salary_min') is not None else 'Unavailable'} – {recommendations.get('salary_max') if recommendations.get('salary_max') is not None else 'Unavailable'}",
+            f"- **Currency:** {recommendations.get('currency', 'Unspecified')}",
+            f"- **Pay period:** {recommendations.get('pay_period', 'unspecified')}",
+            f"- **Priority skills:** {', '.join(recommendations.get('top_skills', [])) or 'Unavailable'}",
+            "",
+            "## Hiring Outlook",
+            "",
+        ]
+    )
 
     outlook = data.get("hiring_outlook", {})
-    lines.extend([
-        f"**Assessment:** {outlook.get('outlook', 'Unavailable')}",
-        "",
-        outlook.get("explanation", "No explanation available."),
-        "",
-        "## Run Notes",
-        "",
-    ])
+    lines.extend(
+        [
+            f"**Assessment:** {outlook.get('outlook', 'Unavailable')}",
+            "",
+            outlook.get("explanation", "No explanation available."),
+            "",
+            "## Run Notes",
+            "",
+        ]
+    )
 
     notes = data.get("run_notes", {})
-    lines.append(
-        f"- **Postings analyzed:** {notes.get('postings_analyzed', 0)}"
-    )
+    lines.append(f"- **Postings analyzed:** {notes.get('postings_analyzed', 0)}")
 
     for question in notes.get("questions_asked", []):
         lines.append(f"- **Question asked:** {question}")
@@ -123,18 +166,12 @@ def save_reports(brief):
     with json_path.open("w", encoding="utf-8") as file:
         json.dump(data, file, indent=2, ensure_ascii=False)
 
-    markdown_path.write_text(
-        render_markdown(data),
-        encoding="utf-8",
-    )
-
+    markdown_path.write_text(render_markdown(data), encoding="utf-8")
     return json_path, markdown_path
-
 
 
 def run_agent(user_request: dict) -> None:
     """Run the Talent Market Scout workflow with resumable clarification."""
-
     initial_state = {
         "messages": [],
         "request": user_request,
@@ -149,24 +186,17 @@ def run_agent(user_request: dict) -> None:
         "errors": [],
     }
 
-    # The same thread ID must be reused when resuming the graph.
-    config = {
-        "configurable": {
-            "thread_id": str(uuid.uuid4()),
-        }
-    }
+    # Reuse the same thread ID when resuming the interrupted graph.
+    config = {"configurable": {"thread_id": str(uuid.uuid4())}}
 
     print("\nStarting Talent Market Scout Agent...")
 
     try:
         result = graph.invoke(initial_state, config=config)
 
-        # Resume the paused graph if it requests clarification.
         while "__interrupt__" in result:
-            interrupts = result["__interrupt__"]
             questions = []
-
-            for item in interrupts:
+            for item in result["__interrupt__"]:
                 value = getattr(item, "value", {})
                 if isinstance(value, dict):
                     questions.extend(value.get("questions", []))
@@ -176,17 +206,16 @@ def run_agent(user_request: dict) -> None:
                 return
 
             print("\nPlease clarify your request:")
-
             answers = {}
             for question in questions:
                 print(f"- {question}")
+                question_lower = question.lower()
 
-                if "job title" in question.lower() or "role" in question.lower():
+                if "job title" in question_lower or "role" in question_lower:
                     answer = input("Job title or keywords: ").strip()
                     if answer:
                         answers["query"] = answer
-
-                elif "location" in question.lower() or "city" in question.lower():
+                elif "location" in question_lower or "city" in question_lower:
                     answer = input("Target location: ").strip()
                     if answer:
                         answers["location"] = answer
@@ -195,17 +224,13 @@ def run_agent(user_request: dict) -> None:
                 print("\nNo clarification answers provided. Ending this run.")
                 return
 
-            result = graph.invoke(
-                Command(resume=answers),
-                config=config,
-            )
+            result = graph.invoke(Command(resume=answers), config=config)
 
     except Exception as exc:
         print(f"\nAgent execution failed: {exc}")
         return
 
     errors = result.get("errors", [])
-
     if errors:
         print("\nThe workflow encountered an error:")
         for error in errors:
@@ -218,7 +243,6 @@ def run_agent(user_request: dict) -> None:
 
     postings = result.get("postings", [])
     print("Postings retrieved:", len(postings))
-
     print("\nRetrieved Job Postings (Source Data)")
     print("-----------------------------------")
 
@@ -227,29 +251,22 @@ def run_agent(user_request: dict) -> None:
         print(json.dumps(posting, indent=2, ensure_ascii=False))
 
     brief = result.get("market_brief", {})
-
     if brief:
+        brief = record_clarification(brief, result)
         json_path, markdown_path = save_reports(brief)
 
         print("\nReports saved successfully:")
         print(f"JSON: {json_path}")
         print(f"Markdown: {markdown_path}")
-
         print("\nMarket Brief (JSON)")
         print("-------------------")
         print(json.dumps(to_plain_dict(brief), indent=2, ensure_ascii=False))
     else:
         print("\nNo market brief was generated.")
-        
-        
-        
-    
-        
 
 
 def get_user_request() -> dict:
     """Collect job-search criteria interactively."""
-
     print("\n=== Talent Market Scout ===")
 
     query = input("Job title or keywords [Data Analyst]: ").strip()

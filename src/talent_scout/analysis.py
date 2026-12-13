@@ -390,19 +390,25 @@ BATCH ANALYSES:
     
     brief.run_notes.postings_analyzed = len(postings)
 
-    # Do not retain unsupported salary-period assumptions.
+
+    # Do not retain unsupported salary, pay-period, or currency assumptions.
     brief.run_notes.assumptions = [
-        assumption
-        for assumption in brief.run_notes.assumptions
-        if not any(
-            term in assumption.lower()
-            for term in (
-                "assumed salary",
-                "salary figures",
-                "annual basis",
-                "annual salary",
-                "yearly salary",
-            )
+    assumption
+    for assumption in brief.run_notes.assumptions
+    if not any(
+        term in assumption.lower()
+        for term in (
+            "assumed salary",
+            "salary figures",
+            "annual basis",
+            "annual salary",
+            "yearly salary",
+            "currency defaults to inr",
+            "based on bangalore locations",
+            "assumed currency",
+            "currency assumed",
+            "inr based on location",
         )
-    ]
+    )
+]
     return brief
