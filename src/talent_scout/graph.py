@@ -18,10 +18,29 @@ def clarify_request(state: ScoutState) -> dict:
     request = state.get("request") or {}
     questions = []
 
-    if not str(request.get("query", "")).strip():
-        questions.append("Which job title or role should I research?")
+    query = str(request.get("query", "")).strip()
+    location = str(request.get("location", "")).strip()
 
-    if not str(request.get("location", "")).strip():
+    vague_queries = {
+        "something in technology",
+        "technology",
+        "tech",
+        "anything",
+        "any job",
+        "any role",
+    }
+
+    vague_locations = {
+        "anywhere",
+        "any place",
+        "any location",
+        "all locations",
+    }
+
+    if not query or query.lower() in vague_queries:
+        questions.append("Which specific job title or role should I research?")
+
+    if not location or location.lower() in vague_locations:
         questions.append("Which city or location should I search in?")
 
     if not questions:
@@ -38,11 +57,19 @@ def clarify_request(state: ScoutState) -> dict:
     updated_request = {**request}
 
     if isinstance(answers, dict):
-        if answers.get("query"):
-            updated_request["query"] = str(answers["query"]).strip()
+         if "query" in answers:
+            answer_query = str(answers["query"]).strip()
+            if answer_query and answer_query.lower() not in vague_queries:
+                updated_request["query"] = answer_query
+            else:
+                updated_request["query"] = ""
 
-        if answers.get("location"):
-            updated_request["location"] = str(answers["location"]).strip()
+            if "location" in answers:
+                answer_location = str(answers["location"]).strip()
+            if answer_location and answer_location.lower() not in vague_locations:
+                updated_request["location"] = answer_location
+            else:
+                updated_request["location"] = ""
 
     return {
         "request": updated_request,
@@ -53,16 +80,34 @@ def clarify_request(state: ScoutState) -> dict:
 
 def route_after_clarification(
     state: ScoutState,
-) -> Literal["plan_search", "__end__"]:
+) -> Literal["plan_search", "clarify_request"]:
     request = state.get("request") or {}
 
-    if (
-        str(request.get("query", "")).strip()
-        and str(request.get("location", "")).strip()
-    ):
-        return "plan_search"
+    query = str(request.get("query", "")).strip().lower()
+    location = str(request.get("location", "")).strip().lower()
 
-    return END
+    vague_queries = {
+        "",
+        "something in technology",
+        "technology",
+        "tech",
+        "anything",
+        "any job",
+        "any role",
+    }
+
+    vague_locations = {
+        "",
+        "anywhere",
+        "any place",
+        "any location",
+        "all locations",
+    }
+
+    if query in vague_queries or location in vague_locations:
+        return "clarify_request"
+
+    return "plan_search"
 
 
 def plan_search(state: ScoutState) -> dict:
@@ -358,7 +403,7 @@ def build_graph():
         route_after_clarification,
         {
             "plan_search": "plan_search",
-            END: END,
+             "clarify_request": "clarify_request",
         },
     )
 

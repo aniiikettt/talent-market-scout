@@ -1,0 +1,63 @@
+{
+  "summary": "The analyzed job market for Data Analyst positions in Bangalore features roles focused on SQL, data pipelines, and business reporting. A subset of the analyzed postings provides salary ranges, while others do not specify currency or pay periods.",
+  "insights": [
+    {
+      "finding": "SQL is explicitly mentioned in multiple analyzed postings for data handling and query optimization.",
+      "confidence": "High",
+      "supporting_postings": 2
+    },
+    {
+      "finding": "Power BI is explicitly referenced as a core tool for dashboard development in at least one posting.",
+      "confidence": "High",
+      "supporting_postings": 1
+    }
+  ],
+  "salary_statistics": {
+    "currency": "Unspecified",
+    "pay_period": "unspecified",
+    "median": null,
+    "percentile_25": null,
+    "percentile_75": null,
+    "disclosed_postings": 2,
+    "total_postings": 5,
+    "disclosure_rate_percent": 40.0
+  },
+  "skill_demand": [
+    {
+      "skill": "SQL",
+      "posting_count": 2
+    },
+    {
+      "skill": "Power BI",
+      "posting_count": 1
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Data Analyst",
+    "salary_min": null,
+    "salary_max": null,
+    "currency": "Unspecified",
+    "pay_period": "unspecified",
+    "top_skills": [
+      "SQL",
+      "Power BI"
+    ]
+  },
+  "hiring_outlook": {
+    "outlook": "Competitive",
+    "explanation": "Based on a small sample size of five postings, employers are actively seeking data analysts with specific technical competencies like SQL and reporting framework experience in the Bangalore market."
+  },
+  "run_notes": {
+    "questions_asked": [
+      "What are the common skills and requirements for Data Analyst roles in Bangalore?"
+    ],
+    "answers_received": {
+      "sample_size": "5 postings analyzed"
+    },
+    "postings_analyzed": 5,
+    "assumptions": [
+      "Salary periods were treated as unknown since the source data did not specify the pay period or currency explicitly.",
+      "Skill counts were derived exclusively from explicit textual mentions in the descriptions."
+    ]
+  }
+}

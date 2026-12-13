@@ -1,0 +1,62 @@
+{
+  "summary": "The analyzed market for Data Analyst positions in Bangalore comprises five active job postings spanning diverse industries such as biotechnology, ad-tech, and analytics. Common requirements center around data pipelines, reporting dashboards, and SQL proficiency.",
+  "insights": [
+    {
+      "finding": "SQL is a frequently requested skill in the analyzed data analyst postings.",
+      "confidence": "High",
+      "supporting_postings": 2
+    },
+    {
+      "finding": "Power BI is explicitly requested for dashboard development in a portion of the analyzed roles.",
+      "confidence": "High",
+      "supporting_postings": 1
+    }
+  ],
+  "salary_statistics": {
+    "currency": "Unspecified",
+    "pay_period": "unspecified",
+    "median": null,
+    "percentile_25": null,
+    "percentile_75": null,
+    "disclosed_postings": 2,
+    "total_postings": 5,
+    "disclosure_rate_percent": 40.0
+  },
+  "skill_demand": [
+    {
+      "skill": "SQL",
+      "posting_count": 2
+    },
+    {
+      "skill": "Power BI",
+      "posting_count": 1
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Data Analyst",
+    "salary_min": null,
+    "salary_max": null,
+    "currency": "Unspecified",
+    "pay_period": "unspecified",
+    "top_skills": [
+      "SQL",
+      "Power BI"
+    ]
+  },
+  "hiring_outlook": {
+    "outlook": "Competitive",
+    "explanation": "Based on a limited sample size of five job postings in Bangalore, employers are actively seeking multi-faceted analytical talent with engineering and reporting skills."
+  },
+  "run_notes": {
+    "questions_asked": [
+      "What are the common skills requested?",
+      "What are the salary ranges?"
+    ],
+    "answers_received": {
+      "skills": "SQL and Power BI are explicitly identified.",
+      "salaries": "Two out of five postings disclose numerical salary bounds."
+    },
+    "postings_analyzed": 5,
+    "assumptions": []
+  }
+}
